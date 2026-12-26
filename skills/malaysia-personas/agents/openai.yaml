@@ -1,0 +1,4 @@
+interface:
+  display_name: "Malaysia Personas"
+  short_description: "Review content with synthetic Malaysian profiles"
+  default_prompt: "Use $malaysia-personas to review this page for a small synthetic Malaysian audience."

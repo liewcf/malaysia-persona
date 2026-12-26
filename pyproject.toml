@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "malaysia-personas"
+version = "1.0.0"
+description = "Local, read-only research over NVIDIA's synthetic Malaysian personas"
+requires-python = ">=3.12"
+dependencies = ["duckdb==2.0.1", "mcp==2.4.1", "pydantic==2.14.4", "anyio==4.16.0"]
+
+[project.scripts]
+personas = "malaysia_personas.cli:main"
+personas-mcp = "malaysia_personas.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

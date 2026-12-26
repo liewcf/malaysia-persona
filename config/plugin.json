@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "malaysia-personas",
+  "version": "1.2.0",
+  "description": "Search and sample NVIDIA's synthetic Malaysian personas for audience research, usability reviews, content evaluation, customer scenarios and AI testing.",
+  "extensions": {
+    "com.openai": {
+      "apps": "./.app.json",
+      "interface": {
+        "displayName": "Malaysia Personas",
+        "shortDescription": "Synthetic Malaysian audiences",
+        "category": "Education & Research",
+        "defaultPrompt": "Use a small panel of synthetic Malaysian profiles to review this page. Separate observations from simulated feedback."
+      }
+    }
+  }
+}
