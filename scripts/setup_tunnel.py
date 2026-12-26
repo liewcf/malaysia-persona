@@ -29,6 +29,10 @@ def doctor(file, env):
 
 
 def preflight():
+    if sys.platform != "darwin":
+        raise Problem("The managed tunnel needs macOS and launchd. See docs/setup.md for local MCP.")
+    if not Path(CLIENT).is_file() or not os.access(CLIENT, os.X_OK):
+        raise Problem(f"Missing executable {CLIENT}. See docs/chatgpt.md for the Homebrew installation.")
     with tempfile.TemporaryDirectory() as folder:
         file = Path(folder) / "local-fixture.yaml"
         fixture = profile("tunnel_" + "2" * 32).replace("https://api.openai.com", "http://127.0.0.1:1")

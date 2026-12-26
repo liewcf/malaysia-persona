@@ -21,7 +21,7 @@ MCP = str(ROOT / ".venv/bin/personas-mcp")
 
 
 def sdk(mode="auto", **env):
-    return Client(StdioServerParameters(command=MCP, cwd="/private/tmp", env=env),
+    return Client(StdioServerParameters(command=MCP, cwd=tempfile.gettempdir(), env=env),
                   mode=mode, read_timeout_seconds=20)
 
 
@@ -140,7 +140,7 @@ class CleanTransportTests(unittest.TestCase):
             ("tools/call", {"name": "export", "arguments": {"secret": "local-sentinel-854"}}),
         ]
         p = subprocess.Popen([MCP], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                             text=True, cwd="/private/tmp")
+                             text=True, cwd=tempfile.gettempdir())
         try:
             for i, (method, params) in enumerate(requests):
                 req = dict(jsonrpc="2.0", method=method, params=params)

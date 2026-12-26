@@ -167,6 +167,13 @@ def check_reuse(call):
 
 
 def main(hosted=False, panel_500=False, reuse=False):
+    runtime = ROOT / ".runtime"
+    if panel_500:
+        if runtime.is_symlink():
+            raise SystemExit("Refusing a linked .runtime directory.")
+        runtime.mkdir(mode=0o700, exist_ok=True)
+    if hosted and not (runtime / "registration.json").is_file():
+        raise SystemExit("Hosted verification needs your own .runtime/registration.json. See docs/chatgpt.md.")
     command = [shutil.which("codex"), "app-server", "--stdio"]
     if hosted:
         command.extend(["-c", f"mcp_servers.{NAME}.enabled=false"])
@@ -208,7 +215,7 @@ def main(hosted=False, panel_500=False, reuse=False):
         tools = by_name[server]
         if hosted:
             assert not by_name.get(NAME), "Local fallback is active"
-            receipt = json.loads((ROOT / ".runtime/registration.json").read_text())
+            receipt = json.loads((runtime / "registration.json").read_text())
             ref = {"remoteMarketplaceName": "created-by-me-remote"}
             plugin = rpc("plugin/read", dict(ref, pluginName=receipt["plugin_id"]), 7)["plugin"]
             assert plugin["summary"]["installed"] and plugin["summary"]["enabled"]
@@ -256,7 +263,7 @@ def main(hosted=False, panel_500=False, reuse=False):
             after = verify_delivery(before, calls.total())
             print("Live tunnel calls with local MCP disabled", calls.total())
         if reuse:
-            out = ROOT / ".runtime/malaysia-panel-500-plus-10.json"
+            out = runtime / "malaysia-panel-500-plus-10.json"
             if out.exists():
                 assert json.loads(out.read_text()) == evidence, "Existing evidence differs. Preserve and inspect it."
             else:
@@ -270,7 +277,7 @@ def main(hosted=False, panel_500=False, reuse=False):
                 evidence.update(plugin_version=receipt["version"], requests_before=before["requests_received"],
                                 requests_after=after["requests_received"], delivered_before=before["responses_delivered"],
                                 delivered_after=after["responses_delivered"])
-            out = ROOT / ".runtime" / f"panel-500-{server}.json"
+            out = runtime / f"panel-500-{server}.json"
             with tempfile.NamedTemporaryFile(mode="w", dir=out.parent, delete=False) as f:
                 json.dump(evidence, f, indent=2)
                 f.write("\n")

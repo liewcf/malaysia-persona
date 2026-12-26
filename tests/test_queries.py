@@ -76,7 +76,7 @@ class QueryTests(unittest.TestCase):
             self.assertNotEqual(one["ids"], execute("create_panel", {**args, "seed": 43})["ids"])
             cli = subprocess.check_output([str(ROOT / ".venv/bin/personas"), "panel", "--method", method,
                                            "--seed", "42", "--count", "20", "--fields", "uuid", "--json"],
-                                          cwd="/private/tmp")
+                                          cwd=tempfile.gettempdir())
             self.assertEqual(one["ids"], json.loads(cli)["ids"])
         r = execute("sample_personas", {"count": 50, "filters": {"state": "Labuan", "age_min": 85}})
         self.assertLess(r["actual"], 50)

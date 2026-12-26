@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 
 from mcp import Client, StdioServerParameters
 
@@ -28,7 +29,7 @@ async def main():
     panel_args = dict(seed=42, count=20, fields=["uuid"])
     panel = execute("create_panel", panel_args)
     cli = json.loads(subprocess.check_output([str(ROOT / ".venv/bin/personas"), "panel", "--json", "--count", "20",
-                                              "--seed", "42", "--fields", "uuid"], cwd="/private/tmp"))
+                                              "--seed", "42", "--fields", "uuid"], cwd=tempfile.gettempdir()))
     assert len(set(panel["ids"])) == 20 and cli["ids"] == panel["ids"]
     compare = execute("compare_groups", {"group_a": {"state": "Sabah"}, "group_b": {"state": "Sarawak"}})
     assert compare["overlap"] == 0

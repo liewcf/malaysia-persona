@@ -7,10 +7,19 @@ from unittest.mock import patch
 
 from malaysia_personas import service
 from malaysia_personas.dataset import Problem
-from scripts.setup_tunnel import runtime_metadata
+from scripts.setup_tunnel import preflight, runtime_metadata
 
 
 class ServiceTests(unittest.TestCase):
+    def test_tunnel_preflight_explains_platform_and_client_requirements(self):
+        with patch("subprocess.run") as run:
+            with patch("sys.platform", "linux"), self.assertRaisesRegex(Problem, "macOS"):
+                preflight()
+            with patch("sys.platform", "darwin"), patch("scripts.setup_tunnel.CLIENT", ""), \
+                    self.assertRaisesRegex(Problem, "Homebrew"):
+                preflight()
+            run.assert_not_called()
+
     def test_observed_traffic_is_separate_from_readiness(self):
         summary = service.activity({})
         self.assertFalse(summary["mcp_initialized"])
