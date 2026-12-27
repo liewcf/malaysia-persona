@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="hibiscus.svg">
+  <title>Meet Malaysia · Malaysia Personas</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="sample.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Main">
+  <div class="brand">
+    <img src="hibiscus.svg" alt="">Malaysia Personas
+  </div>
+  <button id="about" aria-label="About the data"><i data-icon="info"></i><span>About the data</span></button>
+  <a href="https://github.com/liewcf/malaysia-persona" aria-label="Malaysia Personas on GitHub" target="_blank" rel="noopener">
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.23.49-2.7-.94-2.7-.94-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.35-1.02.08-2.12 0 0 .67-.22 2.2.82a7.7 7.7 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.43 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.08-1.88 3.75-3.66 3.95.29.25.55.74.55 1.5v2.18c0 .21.15.46.55.38A8 8 0 0 0 8 0"/></svg>
+    <span>GitHub <i data-icon="arrow"></i></span>
+  </a>
+</nav></header>
+<main>
+  <div class="hero"><div class="wrap">
+    <h1>Meet Malaysia<span>.</span></h1>
+    <p>Build a research panel from a sample of<br> <strong>150,000 synthetic Malaysian profiles.</strong></p>
+  </div></div>
+  <div class="wrap">
+    <form id="filters">
+      <label><span><i data-icon="pin"></i>Location</span><select id="location"><option value="">All Malaysia</option></select></label>
+      <label><span><i data-icon="calendar"></i>Age range</span><select id="age">
+        <option value="">All ages</option><option>20–29</option><option>30–39</option><option>40–49</option><option>50–59</option><option>60–95</option>
+      </select></label>
+      <label><span><i data-icon="work"></i>Employment</span><select id="job">
+        <option value="">Any status</option><option value="Bekerja">Employed</option><option value="Penganggur">Unemployed</option><option value="Luar Tenaga Buruh">Outside labour force</option>
+      </select></label>
+      <label><span><i data-icon="group"></i>Panel size</span><select id="size">
+        <option value="3">3 profiles</option><option value="6" selected>6 profiles</option><option value="9">9 profiles</option><option value="12">12 profiles</option>
+      </select></label>
+      <button class="primary" disabled><i data-icon="shuffle"></i>Generate panel</button>
+    </form>
+    <section aria-labelledby="panel">
+      <div class="bar"><h2 id="panel">Your panel</h2><span id="count"></span>
+        <button id="prompt" disabled><i data-icon="copy"></i>Copy AI prompt</button>
+      </div>
+      <p id="notice" role="status">Loading profiles…</p>
+      <div class="cards"></div>
+    </section>
+  </div>
+</main>
+<footer class="wrap">
+  <p>1,600 synthetic profiles sampled from <a href="https://huggingface.co/datasets/nvidia/Nemotron-Personas-Malaysia">NVIDIA Nemotron-Personas-Malaysia</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Portraits are illustrative.</p>
+  <a href="https://github.com/liewcf/malaysia-persona#quick-start">Explore all 150,000 locally <i data-icon="arrow"></i></a>
+</footer>
+<template id="card">
+  <button class="card">
+    <span class="portrait" aria-hidden="true"></span>
+    <span class="details">
+      <strong class="name"></strong>
+      <span class="meta"><span class="years"></span> · <i data-icon="pin"></i><span class="place"></span></span>
+      <span class="excerpt" lang="ms"></span>
+      <span class="view">View profile <i data-icon="arrow"></i></span>
+    </span>
+  </button>
+</template>
+<dialog aria-labelledby="title">
+  <button class="close" aria-label="Close">×</button>
+  <h2 id="title"></h2>
+  <div id="data" hidden>
+    <p>Explore 1,600 of NVIDIA’s 150,000 synthetic Malaysian profiles. We selected 100 per state or federal territory in a fixed seeded order, using profiles with a recognisable name at the start of the Malay text. Cards shorten some names and excerpts.</p>
+    <p>The opening panel is curated. Generate a new panel to draw randomly without replacement from matching profiles. The sample does not reflect population shares.</p>
+    <p>Portraits are reusable illustrations. They provide no evidence of anyone’s appearance, ethnicity or religion. These characters are fictional. Test ideas with real people before drawing conclusions about demand.</p>
+    <p>Filtering runs in your browser. Nothing goes to an AI service unless you share it yourself.</p>
+    <p><a id="source">NVIDIA Nemotron-Personas-Malaysia</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+    <a href="https://github.com/liewcf/malaysia-persona#quick-start">Install the full toolkit ↗</a>
+  </div>
+  <div id="profile" hidden>
+    <p class="facts"></p><p id="story" lang="ms"></p>
+    <small>Synthetic profile · Original Malay text from NVIDIA · CC BY 4.0</small>
+    <small id="uuid"></small>
+  </div>
+  <div id="editor" hidden>
+    <p>Choose a question, then copy the prompt and selected profiles into your AI assistant. Only share material you’re allowed to use.</p>
+    <label for="question">What would you like to explore?</label>
+    <textarea id="question" rows="4">Review “Penghantaran percuma ke seluruh Malaysia dalam 3 hari”. What could be misunderstood? Suggest clearer Malay wording and three questions for real customers.</textarea>
+    <details><summary>Preview prompt</summary><pre></pre></details>
+    <button id="copy" class="primary">Copy to clipboard</button>
+    <p id="feedback" role="status"></p>
+  </div>
+</dialog>
+</body>
+</html>
