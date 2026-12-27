@@ -2,6 +2,8 @@
 
 # Malaysia Personas
 
+[![Latest GitHub release](https://img.shields.io/github/v/release/liewcf/malaysia-persona?label=release&color=006760)](https://github.com/liewcf/malaysia-persona/releases/latest)
+
 **Build a Malaysian test audience once. Reuse it every time your product changes.**
 
 **[Try the live demo →](https://liewcf.github.io/malaysia-persona/)** · **[▶ Watch demo (30s)](https://liewcf.github.io/malaysia-persona/Malaysia-Personas-30s.mp4)**
