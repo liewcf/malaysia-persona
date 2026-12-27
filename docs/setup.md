@@ -2,6 +2,18 @@
 
 Start with the [Terminal quick start](../README.md#quick-start). The CLI is complete on its own. Add only the client connections you want. To use ChatGPT from another device, see the [private ChatGPT guide](chatgpt.md).
 
+## Prerequisites
+
+On Apple Silicon, open a native Terminal window. Check that `uname -m` prints `arm64`. If Git is missing, run `xcode-select --install` and finish the installer. Install [Homebrew](https://brew.sh/) and follow its shell setup instructions if needed.
+
+```sh
+brew install uv
+git --version
+uv --version
+```
+
+The package requires Python 3.12 or newer. The installer uses [uv to obtain Python 3.14](https://docs.astral.sh/uv/guides/install-python/) for a new environment.
+
 ## Platform support
 
 | Host | Local CLI and stdio MCP | Managed ChatGPT tunnel |
@@ -13,11 +25,39 @@ Start with the [Terminal quick start](../README.md#quick-start). The CLI is comp
 
 Only Apple Silicon was tested end to end locally. A successful dependency check does not establish that the program runs on another operating system. The managed tunnel requires `/opt/homebrew/bin/tunnel-client`, a logged-in macOS GUI user and an awake Mac. Any eligible ChatGPT device can be a client without installing the dataset.
 
+## Manual installation
+
+The commands below reproduce the automated setup on Apple Silicon. Keep the checkout in place. The editable install finds data relative to the source files.
+
+### 1. Install the CLI
+
+Start in the folder where you keep projects. If any command fails, stop and check [troubleshooting](#troubleshooting).
+
+```sh
+git clone https://github.com/liewcf/malaysia-persona.git && cd malaysia-persona
+uv venv --python 3.14 .venv
+uv pip install --python .venv/bin/python --only-binary :all: -r requirements.lock
+uv pip install --python .venv/bin/python --no-deps -e .
+uv pip check --python .venv/bin/python
+source .venv/bin/activate
+```
+
+### 2. Download and verify the profiles
+
+```sh
+python -m malaysia_personas.acquire
+personas verify
+```
+
+Look for `Verified 150000 records` and `ok` set to `True`. The downloader records the revision and checksums of three [NVIDIA Parquet files](https://huggingface.co/datasets/nvidia/Nemotron-Personas-Malaysia) in `manifest.json`. If interrupted, rerun the download. It reuses verified files and won’t automatically replace an installed revision.
+
+Run `./personas info` to check the installed revision and age range. In a new terminal, use `./personas` from the checkout without activation.
+
 ### Intel Mac experiment
 
 The pinned [cryptography 51.0.1 files](https://pypi.org/project/cryptography/51.0.1/#files) lack an Intel macOS wheel. If you have Apple Silicon and `uname -m` shows `x86_64`, first reopen Terminal without Rosetta. On a real Intel Mac, the source-build dependency check passed, but compilation and runtime remain untested.
 
-For an expert trial, install the Xcode command line tools, Git, Homebrew and uv as in the quick start. After cloning and creating `.venv`, replace **only** the binary-only install command with these [source build prerequisites](https://cryptography.io/en/51.0.1/installation/#building-cryptography-on-macos) and command.
+For an expert trial, install the Xcode command line tools, Git, Homebrew and uv as in [prerequisites](#prerequisites). After cloning and creating `.venv`, replace **only** the binary-only install command with these [source build prerequisites](https://cryptography.io/en/51.0.1/installation/#building-cryptography-on-macos) and command.
 
 ```sh
 brew install openssl@3 rust
@@ -28,7 +68,7 @@ Continue with the editable install, verification and [local tests](#testing). Ke
 
 ### Linux experiment
 
-Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/) for Linux. Use Bash and follow the clone, environment, download and test steps above. Skip the macOS prerequisites, LaunchAgent, benchmark and Mac-to-Mac bundle. No system-wide Python installation is required.
+Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/) for Linux. Run the three quick-start commands in Bash and follow the [local tests](#testing). Skip the macOS prerequisites, LaunchAgent, benchmark and Mac-to-Mac bundle. No system-wide Python installation is required.
 
 ## Local Codex
 
@@ -38,10 +78,10 @@ From the repository root, use **one** of the following setups. The installer inc
 
 ### Install the tools and skill
 
-For the default `~/.codex` configuration, review [the installer](../scripts/install_local.py), then run the following once. If you use a different `CODEX_HOME`, follow the manual instructions instead.
+For the default `~/.codex` configuration, review [the installer](../scripts/install_local.py), then run the following. You can also use `./setup.sh --codex` as the third quick-start command. If you use a different `CODEX_HOME`, follow the manual instructions instead.
 
 ```sh
-.venv/bin/python scripts/install_local.py
+./setup.sh --codex
 codex mcp get malaysia_personas
 .venv/bin/python scripts/test_codex.py
 ```
@@ -90,9 +130,10 @@ The suite exercises the CLI, duplicate detection, panel replay, every MCP tool a
 | --- | --- |
 | Git reports “Repository not found” | Confirm the clone URL and that your GitHub account has access to the repository. Never embed credentials in a URL. |
 | `uv` or `brew` is missing | Finish Homebrew's shell setup and reopen Terminal. Check `command -v brew` and `command -v uv`. |
-| `personas` is missing or uses another installation | Run `source .venv/bin/activate` in the checkout, then `command -v personas` and `.venv/bin/personas doctor`. You can always use the latter executable directly. |
-| A download stops | Check disk space and connectivity to Hugging Face, then rerun `.venv/bin/python -m malaysia_personas.acquire`. Leave partial files in place. |
-| Hash, revision or schema mismatch | Keep the existing data and manifest. Run `personas verify` and `personas update --check`. Compare the upstream revision and checksums before trying a separate clean checkout. |
+| Setup reports an incompatible or incomplete `.venv` | Keep the existing environment intact. Check that it belongs to this checkout and uses the pinned dependencies. Use a fresh checkout for a separate trial. Setup only resumes package installation for an environment it created and marked as unfinished. |
+| `personas` is missing or uses another installation | Run `./personas doctor` from the checkout. Use `source .venv/bin/activate` only if you want the shorter `personas` command. |
+| A download stops | Check disk space and connectivity to Hugging Face, then rerun `./setup.sh`. Leave partial files in place. |
+| Hash, revision or schema mismatch | Keep the existing data and manifest. Run `./personas verify` and `./personas update --check`. Compare the upstream revision and checksums before trying a separate clean checkout. |
 | No tools in Codex | Check `codex mcp get malaysia_personas`, the absolute path and active config. Start a fresh session after installing. The stdio executable waits for protocol input when run by itself. |
 | Tools appear twice | Choose one connection for the task. Inspect the local entry and installed hosted plugin before disabling anything. |
 | A panel is unavailable | Verify the revision, full ordered IDs and name. A locally saved panel is private by default. Expose it only if all authorised clients should see it. |

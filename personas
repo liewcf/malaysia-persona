@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd -P "$(dirname "$0")" && pwd)
+if [ ! -x "$root/.venv/bin/personas" ]; then
+    echo "Run ./setup.sh in the Malaysia Personas checkout first." >&2
+    exit 1
+fi
+exec "$root/.venv/bin/python" -I -m malaysia_personas.cli "$@"
