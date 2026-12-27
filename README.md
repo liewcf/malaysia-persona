@@ -4,6 +4,8 @@
 
 **Build a Malaysian test audience once. Reuse it every time your product changes.**
 
+**[Try the live demo →](https://liewcf.github.io/malaysia-persona/)** Filter 1,600 synthetic profiles by location, age and employment, then copy a prompt for your AI assistant. No installation or sign-in needed.
+
 Choose from **150,000 synthetic profiles** across all 13 states and 3 federal territories. Filter by district, age, education or employment, then explore six Malay descriptions per profile covering daily life, work, sports, arts, travel and food.
 
 Run queries offline with the Python CLI. No AI account or API key required. Connect an AI assistant if you want to simulate a review.
