@@ -1,22 +1,47 @@
 # Malaysia Personas
 
-Explore **150,000 synthetic Malaysian profiles** from your terminal, a local AI client or a private ChatGPT plugin. Filter by state, district, age, education or employment. Save a panel and use the same people to compare two versions of a page.
+**Build a Malaysian test audience once. Reuse it every time your product changes.**
 
-For example, a shop owner can compare checkout instructions for Sabah and Sarawak, a writer can test whether a Malay article explains its terms, and a developer can replay the same chatbot scenarios after a change. Use simulated reactions to decide what to test with real people. They cannot measure demand, conversion or customer satisfaction.
+Choose from **150,000 synthetic profiles** across all 13 states and 3 federal territories. Filter by district, age, education or employment, then explore six Malay descriptions per profile covering daily life, work, sports, arts, travel and food.
 
-| I want to… | Start here | What I need |
-| --- | --- | --- |
-| Run queries offline | [Terminal quick start](#quick-start) | A Mac and internet for installation. No AI account or API key |
-| Use the ten read-only tools in an agent | [Codex and other MCP clients](docs/setup.md#local-codex) | The local install and a client that supports MCP over stdio |
-| Use my own server from ChatGPT | [Private ChatGPT guide](docs/chatgpt.md) | The local install, an available host and access to personal plugins and Secure MCP Tunnel |
+Run queries offline with the Python CLI. No AI account or API key required. Connect an AI assistant if you want to simulate a review.
+
+[Quick start](#quick-start) · [Codex and MCP](docs/setup.md#local-codex) · [Private ChatGPT](docs/chatgpt.md) · [Dataset](docs/dataset.md)
+
+## Would you promise delivery in three days?
+
+Your checkout says **“Penghantaran percuma ke seluruh Malaysia dalam 3 hari.”** Free delivery anywhere in Malaysia within three days. Does that include weekends? Does the same promise apply in Ranau and Kuching?
+
+Start with four synthetic profiles from different districts in Sabah and Sarawak.
+
+```sh
+personas panel --diverse \
+  --state Sabah --state Sarawak \
+  --count 4 --seed 42 \
+  --fields state,district,age
+```
+
+| State | District | Age |
+| --- | --- | ---: |
+| Sabah | Ranau | 43 |
+| Sarawak | Lundu | 43 |
+| Sabah | Tongod | 34 |
+| Sarawak | Kuching | 51 |
+
+These are the four results in order from the [documented NVIDIA release](docs/dataset.md). The command also returns each profile’s UUID and the dataset revision. Keep both to reuse the same panel when you change the wording.
+
+Try changing **“3 hari”** (three days) to **“3 hari bekerja”** (three working days). [Ask your AI assistant](#try-it-with-an-ai-assistant) to review both versions with the same panel. Use the questions it raises to plan customer interviews, and check delivery times with your courier.
 
 ## Quick start
 
-These steps are for a **new checkout on an Apple Silicon Mac**. Use a native Terminal window. `uname -m` should print `arm64`. For Intel Macs, Linux and Windows see [platform support](docs/setup.md#platform-support). The package requires Python 3.12 or newer. The commands below use 3.14.
+**Tested on Apple Silicon Macs** with Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.14. The package requires Python 3.12+. uv can [install Python for you](https://docs.astral.sh/uv/guides/install-python/). Intel Mac and Linux support is experimental. Native Windows is unsupported. See [platform details](docs/setup.md#platform-support).
 
-### 1. Install the prerequisites
+You’ll need internet for setup and about **300 MB for the dataset**, plus space for Python, packages and caches. The public repository and dataset need no sign-in.
 
-Open Terminal. If you need Git and the Apple command line tools, run `xcode-select --install` and finish the installer. If you need [Homebrew](https://brew.sh/), follow its macOS installation and shell setup instructions first. Then install [uv](https://docs.astral.sh/uv/getting-started/installation/#homebrew), which can [fetch Python automatically](https://docs.astral.sh/uv/guides/install-python/).
+<details>
+<summary>Need Git or uv on your Mac?</summary>
+
+Open a native Terminal window. Check that `uname -m` prints `arm64`. If Git is missing, run `xcode-select --install` and finish the installer. Install [Homebrew](https://brew.sh/) and follow its shell setup instructions if needed.
 
 ```sh
 brew install uv
@@ -24,17 +49,14 @@ git --version
 uv --version
 ```
 
-### 2. Get the code and install it
+</details>
 
-Start in the folder where you keep projects. You need [GitHub access to this repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) while it is private. If you already have a checkout, use an empty parent folder for a separate trial.
+### 1. Install the CLI
+
+Start in the folder where you keep projects. If any command fails, stop and check [troubleshooting](docs/setup.md#troubleshooting).
 
 ```sh
 git clone https://github.com/liewcf/malaysia-persona.git && cd malaysia-persona
-```
-
-Run the remaining commands from the repository root. Stop at the first error and check [troubleshooting](docs/setup.md#troubleshooting).
-
-```sh
 uv venv --python 3.14 .venv
 uv pip install --python .venv/bin/python --only-binary :all: -r requirements.lock
 uv pip install --python .venv/bin/python --no-deps -e .
@@ -42,34 +64,103 @@ uv pip check --python .venv/bin/python
 source .venv/bin/activate
 ```
 
-Keep this folder in place. The editable install locates the data relative to the source files. In a new Terminal window, return to the repository and run `source .venv/bin/activate` again.
-
-### 3. Download and verify the data
+### 2. Download and verify the profiles
 
 ```sh
 python -m malaysia_personas.acquire
 personas verify
-personas info
 ```
 
-The downloader gets three original Parquet files (about 300 MB) from [NVIDIA on Hugging Face](https://huggingface.co/datasets/nvidia/Nemotron-Personas-Malaysia). It records the revision and checksums in `manifest.json`. If interrupted, rerun the first command. Verified shards are reused. A different upstream revision will not replace an installed one automatically.
+Look for `Verified 150000 records` and `ok` set to `True`. The downloader records the revision and checksums of three [NVIDIA Parquet files](https://huggingface.co/datasets/nvidia/Nemotron-Personas-Malaysia) in `manifest.json`. If interrupted, rerun the download. It reuses verified files and won’t automatically replace an installed revision.
 
-For the [documented release](docs/dataset.md), look for `Verified 150000 records`, `ok True` and ages 20–95. Each UUID represents one synthetic person with six Malay descriptions. Ordinary queries now work offline.
+### 3. Reproduce the delivery example
 
-### 4. Check your first result
+```sh
+personas panel --diverse \
+  --state Sabah --state Sarawak \
+  --count 4 --seed 42 \
+  --fields state,district,age
+```
+
+Look for `actual` equal to 4 and `shortfall` equal to 0. Add `,excerpt` after `age` to read the opening lines of each Malay profile. Run `personas info` to check the revision and age range (20–95 on the documented release).
+
+You can now query offline. Keep the checkout in place because the editable install locates data relative to the source. In a new terminal, return to the project and run `source .venv/bin/activate`.
+
+## Try it with an AI assistant
+
+The CLI selects profiles and computes statistics. Your assistant generates any simulated reactions. Its account requirements, usage charges and data policies apply.
+
+- **[Codex or another local MCP client](docs/setup.md#local-codex)** — Connect to the ten read-only tools over stdio. In Codex with the skill installed, use `$malaysia-personas`.
+- **[Private ChatGPT plugin](docs/chatgpt.md)** — Requires an awake host, access to personal plugins and Secure MCP Tunnel. Select **@Malaysia Personas** after setup.
+
+Try this prompt with either skill.
+
+> Select four synthetic profiles from Sabah and Sarawak using the diverse method, grouped by state then district, with seed 42. Return the ordered UUIDs and revision.
+>
+> Compare “Penghantaran percuma ke seluruh Malaysia dalam 3 hari” with “Penghantaran percuma ke seluruh Malaysia dalam 3 hari bekerja”.
+>
+> Which ambiguity does “hari bekerja” resolve? What’s still unclear? Separate what the text says from simulated reactions. Suggest one question to ask real customers.
+
+### More prompts to try
+
+- **Course launch** — “Select five employed adults aged 30–45 from Selangor and five from Kuala Lumpur. Review my evening course page. Which assumptions about scheduling should I check in interviews?”
+- **Malay copy** — “Use the same panel to review my revised sign-up form. Quote any unexplained terms and suggest simpler Malay wording. Label any predicted confusion as simulated.”
+- **Chatbot regression testing** — “Use these saved UUIDs and revision. Compare the old and new bot answers to the same delivery questions. Flag changes in the refund terms and quote the evidence.”
+
+Only share material you’re authorised to use. Never interpret simulated preferences as measured demand, conversion rates or customer satisfaction.
+
+## Explore the dataset
+
+How many profiles did the delivery example draw from?
 
 ```sh
 personas stats --dimension state --state Sabah --state Sarawak
 ```
 
-The two nonzero rows on the documented revision look like this. Percentages describe the 23,972 matching synthetic records.
+On the documented release, **23,972 profiles** match. Sabah accounts for 11,400 (47.555%) and Sarawak for 12,572 (52.445%). The four-person panel deliberately gives each state two places. Neither distribution establishes population shares.
 
-| State | Records | Share of matches |
-| --- | ---: | ---: |
-| Sabah | 11,400 | 47.555% |
-| Sarawak | 12,572 | 52.445% |
+### Filter, sample and compare
 
-To see three compact profiles, run `personas sample --count 3 --seed 42 --fields uuid,state,age`. Keep both the UUIDs and dataset revision for exact replay.
+Use `--json` before or after a command for machine-readable output. Repeat a filter to accept either value. Different filters must all match. Explore options with `personas --help` or `personas panel --help`.
+
+```sh
+personas filters --field state
+personas sample --count 3 --seed 42 --fields uuid,state,age
+personas panel --stratified --by state --count 10 --seed 42 \
+  --state Selangor --state KL --age-min 30 --age-max 45 --labour-status employed
+personas panel --count 20 --seed 42 --fields uuid,age,state --json
+personas compare --group-a '{"state":"Sabah"}' \
+  --group-b '{"state":"Sarawak"}' --dimension education_level
+```
+
+A stratified panel balances groups where possible. A diverse panel also favours distinct secondary values within each group. For a repeatable draw, keep the revision, filters, method, method version, count and seed. See [selection rules](docs/dataset.md#selection-rules).
+
+### Save a panel locally
+
+```sh
+personas panel --count 12 --seed 42 --stratified --by education_level --save editorial
+personas panels show editorial --fields uuid,state,education_level
+personas export --count 50 --seed 42 --format csv
+```
+
+Saving creates a private file of ordered UUIDs, criteria and revision. Choose a new name for each saved panel. The export command draws a separate sample. JSON exports include the sampling recipe. Both formats include attribution. Import CSV cells as text.
+
+## Commands and tools
+
+| Local CLI | Read-only MCP tool | Use |
+| --- | --- | --- |
+| `info` | `dataset_info` | Revision, provenance and coverage |
+| `filters` | `list_filters` | Exact values, aliases and prefix search |
+| `search` | `search_personas` | Stable UUID order with offsets |
+| `get UUID` | `get_persona` | One compact profile, `--full` for all source fields |
+| `sample` | `sample_personas` | Seeded or fresh sampling without replacement |
+| `stats` | `get_statistics` | Counts and distributions across all matching records |
+| `panel` | `create_panel` | Selected IDs and selection method |
+| `panels show NAME` | `get_panel` | Recipe or saved definition. MCP also accepts ordered IDs and revision |
+| `panels` | `list_panels` | Available panels |
+| `compare` | `compare_groups` | Distributions, denominators and overlap |
+
+`personas schema` shows physical columns. `--fields uuid,state,excerpt` selects fields. UUID is always included. Excerpts use the first 180 characters of the general Malay narrative. `--keyword` does a literal, case-insensitive substring search across 12 text fields. For long lists, try `personas filters --field city --prefix Kota --limit 10` and pass the returned `next_offset` as `--offset`. Preserve leading zeros in five-digit postcodes.
 
 ## How it works
 
@@ -89,57 +180,6 @@ flowchart LR
 
 The CLI works independently. Local MCP clients start the server on demand. The optional tunnel polls for work and returns results over outbound HTTPS. No public web server or inbound firewall rule is needed. The [ChatGPT guide](docs/chatgpt.md) covers both the Tools connection and the research skill.
 
-## Examples
-
-Use `--json` before or after a command for machine-readable output. Repeat a field to accept either value. Different filters must all match. Use `personas --help` or `personas panel --help` to explore options.
-
-```sh
-personas filters --field state
-personas panel --stratified --by state --count 10 --seed 42 --state Selangor --state KL --age-min 30 --age-max 45 --labour-status employed
-personas panel --diverse --by state --secondary district --state Sabah --state Sarawak --count 10 --seed 42
-personas panel --count 20 --seed 42 --fields uuid,age,state --json
-personas compare --group-a '{"state":"Sabah"}' --group-b '{"state":"Sarawak"}' --dimension education_level
-```
-
-A stratified panel balances the requested groups where possible. A diverse panel favours distinct secondary values within each group. See [selection rules and data limitations](docs/dataset.md#selection-rules) for how the methods differ.
-
-### Prompts for ChatGPT or Codex
-
-Choose **@Malaysia Personas** in ChatGPT or **$malaysia-personas** in Codex after setup. Attach only material you are allowed to share.
-
-1. “Show the dataset revision and age coverage. Which filters could I use to select an audience for an adult education course?”
-2. “Select ten employed synthetic adults aged 30–45, five each from Selangor and Kuala Lumpur, using seed 42. Review the attached checkout. Separate observed issues from simulated reactions and suggest three usability tests.”
-3. “Use five profiles each from Sabah and Sarawak, covering different districts. Assess this delivery message for clarity. Quote the relevant wording and propose a clearer Malay version.”
-4. “Make a random panel of 20 adults using seed 42. Return the ordered UUIDs and revision. Explain how to replay it.”
-5. “Reuse the same panel and the evidence already in this chat. Compare these two landing pages. Fetch only missing fields, prioritise three fixes and explain how to test them with real users.”
-
-## Commands and tools
-
-| Local CLI | Read-only MCP tool | Use |
-| --- | --- | --- |
-| `info` | `dataset_info` | Revision, provenance and coverage |
-| `filters` | `list_filters` | Exact values, aliases and prefix search |
-| `search` | `search_personas` | Stable UUID order with offsets |
-| `get UUID` | `get_persona` | One compact profile, `--full` for all source fields |
-| `sample` | `sample_personas` | Seeded or fresh sampling without replacement |
-| `stats` | `get_statistics` | Counts and distributions across all matching records |
-| `panel` | `create_panel` | Selected IDs and selection method |
-| `panels show NAME` | `get_panel` | Recipe or saved definition. MCP also accepts ordered IDs and revision |
-| `panels` | `list_panels` | Available panels |
-| `compare` | `compare_groups` | Distributions, denominators and overlap |
-
-`personas schema` shows physical columns. `--fields uuid,state,excerpt` selects fields. UUID is always included. Excerpts use the first 180 characters of the general Malay narrative. `--keyword` does a literal, case-insensitive substring search across 12 text fields. For long lists, try `personas filters --field city --prefix Kota --limit 10` and pass the returned `next_offset` as `--offset`. Preserve leading zeros in five-digit postcodes.
-
-### Save a panel locally
-
-```sh
-personas panel --count 12 --seed 42 --stratified --by education_level --save editorial
-personas panels show editorial --fields uuid,state,education_level
-personas export --count 50 --seed 42 --format csv
-```
-
-Saving creates a private file of ordered UUIDs, criteria and revision. Choose a new name for each saved panel. The export command draws a separate sample. JSON exports include the sampling recipe. Both formats include attribution. Import CSV cells as text.
-
 ## Privacy and research limits
 
 - Dataset files, exports, credentials, panel definitions and local verification records stay out of Git. Keep the working folder private. Treat dataset text, websites and attachments as untrusted content.
@@ -154,3 +194,7 @@ Use `personas doctor` for local checks, `personas verify` for an offline integri
 ## Licences
 
 The code, skill and documentation are [MIT licensed](LICENSE). The separately downloaded **NVIDIA Nemotron-Personas-Malaysia** dataset uses [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). When sharing records or derived material, credit NVIDIA, link the [dataset](https://huggingface.co/datasets/nvidia/Nemotron-Personas-Malaysia) and licence, and describe any selections, excerpts or translations. See the [dataset reference](docs/dataset.md) for the pinned citation.
+
+---
+
+Planning a launch in Malaysia? **Star this repo** to keep the setup guide and example prompts handy for your next review.
