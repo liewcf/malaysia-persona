@@ -1,10 +1,12 @@
-![Malaysia Personas — 150,000 synthetic profiles](https://repository-images.githubusercontent.com/1512401896/3bc00b9f-56a3-4dc2-89a9-0a4e83a73f3f)
+[![Malaysia Personas — 150,000 synthetic profiles. Watch the 30-second demo.](https://repository-images.githubusercontent.com/1512401896/3bc00b9f-56a3-4dc2-89a9-0a4e83a73f3f)](https://liewcf.github.io/malaysia-persona/Malaysia-Personas-30s.mp4)
 
 # Malaysia Personas
 
 **Build a Malaysian test audience once. Reuse it every time your product changes.**
 
-**[Try the live demo →](https://liewcf.github.io/malaysia-persona/)** Filter 1,600 synthetic profiles by location, age and employment, then copy a prompt for your AI assistant. No installation or sign-in needed.
+**[Try the live demo →](https://liewcf.github.io/malaysia-persona/)** · **[▶ Watch demo (30s)](https://liewcf.github.io/malaysia-persona/Malaysia-Personas-30s.mp4)**
+
+Filter 1,600 synthetic profiles by location, age and employment, then copy a prompt for your AI assistant. No installation or sign-in needed.
 
 Choose from **150,000 synthetic profiles** across all 13 states and 3 federal territories. Filter by district, age, education or employment, then explore six Malay descriptions per profile covering daily life, work, sports, arts, travel and food.
 
