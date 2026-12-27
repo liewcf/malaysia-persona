@@ -1,3 +1,5 @@
+![Malaysia Personas — 150,000 synthetic profiles](https://repository-images.githubusercontent.com/1512401896/3bc00b9f-56a3-4dc2-89a9-0a4e83a73f3f)
+
 # Malaysia Personas
 
 **Build a Malaysian test audience once. Reuse it every time your product changes.**
