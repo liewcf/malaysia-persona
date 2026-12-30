@@ -76,3 +76,32 @@ class ServiceTests(unittest.TestCase):
             with patch("subprocess.run", return_value=res) as run, self.assertRaises(Problem):
                 runtime_metadata(tunnel_id, "example-only")
             self.assertNotIn("example-only", run.call_args.args[0])
+
+    def test_private_profile_and_loopback_boundary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key, profile = root / "runtime.key", root / "tunnel.yaml"
+            tunnel_id = "tunnel_" + "2" * 32
+            with patch.multiple(service, KEY=key, PROFILE=profile, HEALTH=root / "health.url"):
+                key.write_text("dummy-value")
+                key.chmod(0o600)
+                text = service.profile(tunnel_id)
+                self.assertNotIn("dummy-value", text)
+                self.assertIn(f'api_key: "file:{key}"', text)
+                self.assertIn('listen_addr: "127.0.0.1:0"', text)
+                self.assertIn(f'command: "{service.ROOT}/.venv/bin/personas-mcp"', text)
+                profile.write_text(text)
+                profile.chmod(0o600)
+                self.assertEqual(service.profile_id(), tunnel_id)
+                key.chmod(0o644)
+                with self.assertRaises(Problem):
+                    service.profile_id()
+                key.chmod(0o600)
+                profile.write_text(text.replace("personas-mcp", "personas"))
+                with self.assertRaises(Problem):
+                    service.profile_id()
+        with patch.object(service.LOCAL, "open") as request:
+            for base in ("http://0.0.0.0:80", "http://127.0.0.1:80@example.invalid", "https://example.invalid"):
+                with self.assertRaises(Problem):
+                    service.probe(base)
+            request.assert_not_called()

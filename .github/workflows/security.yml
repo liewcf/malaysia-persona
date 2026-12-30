@@ -1,0 +1,41 @@
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.13"
+          require-checksums: true
+          enable-cache: false
+      - name: Check locked versions against PyPI advisories
+        run: |
+          # Include Intel Mac build tools even on the Linux runner.
+          sed 's/ ; .*\\$/ \\/' requirements-build.lock > "$RUNNER_TEMP/build.txt"
+          uvx --no-build pip-audit==2.10.1 --strict --disable-pip --require-hashes \
+            -r requirements.lock -r "$RUNNER_TEMP/build.txt"
+      - name: Run security tests without downloading the dataset
+        if: github.event_name != 'schedule'
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip install --only-binary :all: --require-hashes -r requirements.lock -r requirements-build.lock
+          uv pip install --offline --no-build-isolation --no-deps -e .
+          uv pip check --offline
+          .venv/bin/python -m unittest -v tests.test_security tests.test_service \
+            tests.test_setup.SetupTests.test_hash_enforcement_and_existing_version_check

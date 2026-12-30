@@ -120,6 +120,8 @@ def validate(tool, arguments):
         return TOOLS[tool][0].model_validate(arguments)
     except ValidationError as exc:
         error = exc.errors(include_input=False, include_url=False)[0]
-        fields = ".".join(str(x) for x in error["loc"] if isinstance(x, str) and x.isidentifier() and len(x) < 32)
+        # The last component for an unknown field is arbitrary caller-supplied text.
+        loc = error["loc"][:-1] if error["type"] == "extra_forbidden" else error["loc"]
+        fields = ".".join(str(x) for x in loc if isinstance(x, str) and x.isidentifier() and len(x) < 32)
         hint = " See list_filters for supported criteria." if "filters" in fields else ""
         raise Problem(f"Invalid {fields or 'arguments'} ({error['type']}).{hint}") from None

@@ -1,13 +1,18 @@
+from hashlib import sha256
 import json
 import os
 import platform
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
+import tomllib
 import unittest
+from zipfile import ZipFile
 
 from malaysia_personas.dataset import ROOT
+from malaysia_personas.models import TOOLS
 
 
 class SetupTests(unittest.TestCase):
@@ -54,6 +59,47 @@ class SetupTests(unittest.TestCase):
         self.assertTrue(venv.is_symlink())
         self.assertEqual(marker.read_text(), "unchanged")
 
+    @unittest.skipUnless(shutil.which("uv"), "requires uv")
+    @unittest.skipIf(platform.system() == "Darwin" and platform.machine() != "arm64", "manual install only")
+    def test_hash_enforcement_and_existing_version_check(self):
+        self.env.update(UV_NO_INDEX="1", UV_FIND_LINKS=str(self.home), UV_CACHE_DIR=str(self.home / "cache"))
+        venv = self.checkout / ".venv"
+        subprocess.run(["uv", "venv", "--python", sys.executable, str(venv)], env=self.env,
+                       capture_output=True, check=True)
+        pending = venv / ".malaysia-personas-installing"
+        pending.touch()
+        wheel = self.home / "fixture-1.0-py3-none-any.whl"
+        with ZipFile(wheel, "w") as archive:
+            metadata = "fixture-1.0.dist-info/"
+            archive.writestr(metadata + "METADATA", "Metadata-Version: 2.1\nName: fixture\nVersion: 1.0\n")
+            archive.writestr(metadata + "WHEEL", "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n")
+            archive.writestr(metadata + "RECORD", "")
+        digest = sha256(wheel.read_bytes()).hexdigest()
+        lock = self.checkout / "requirements.lock"
+        build = self.checkout / "requirements-build.lock"
+        for target in (lock, build):
+            lock.write_text("")
+            build.write_text("")
+            for suffix in ("", " --hash=sha256:" + "0" * 64):
+                with self.subTest(lock=target.name, missing=not suffix):
+                    target.write_text("fixture==1.0" + suffix + "\n")
+                    result = self.invoke("setup.sh")
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("hash", result.stderr.lower())
+                    self.assertTrue(pending.exists())
+                    self.assertFalse(list(venv.rglob("fixture-*.dist-info")))
+
+        good = f"fixture==1.0 \\\n    --hash=sha256:{digest}\n"
+        lock.write_text(good)
+        subprocess.run(["uv", "pip", "install", "--python", str(venv / "bin/python"),
+                        "--require-hashes", "-r", str(lock)], env=self.env, capture_output=True, check=True)
+        pending.unlink()
+        lock.write_text(good.replace("fixture==1.0", "fixture==2.0"))
+        result = self.invoke("setup.sh")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Expected fixture==2.0", result.stderr)
+        self.assertEqual(len(list(venv.rglob("fixture-1.0.dist-info"))), 1)
+
     def test_wrapper_from_other_directory(self):
         result = self.invoke("personas", "sample", "--count", "5", "--seed", "42",
                              "--fields", "state,district,age", "--json", root=ROOT)
@@ -80,6 +126,11 @@ class SetupTests(unittest.TestCase):
             result = self.invoke("setup.sh", "--codex", root=ROOT)
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(config.read_text().count("[mcp_servers.malaysia_personas]"), 1)
+        entry = tomllib.loads(config.read_text())["mcp_servers"]["malaysia_personas"]
+        self.assertEqual(entry, dict(command=str(ROOT / ".venv/bin/personas-mcp"), enabled_tools=list(TOOLS),
+                                     startup_timeout_sec=20, tool_timeout_sec=25))
+        self.assertEqual((self.home / ".agents/skills/malaysia-personas").resolve(),
+                         ROOT / "skills/malaysia-personas")
         backups = list((self.home / ".local/state/malaysia-personas").glob("config.toml.before-*"))
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].read_text(), "# existing settings\n")

@@ -41,8 +41,10 @@ PY
 # Only install into an environment created by this installer. Leave working clients alone.
 if [ -f "$pending" ]; then
     echo "Installing pinned packages and the local CLI…"
-    uv pip install --quiet --python "$python" --only-binary :all: -r requirements.lock
-    uv pip install --quiet --python "$python" --no-deps -e .
+    uv pip install --quiet --python "$python" --only-binary :all: --require-hashes \
+        -r requirements.lock -r requirements-build.lock
+    # Build the editable checkout with the verified backend, without fetching build dependencies.
+    uv pip install --quiet --python "$python" --offline --no-build-isolation --no-deps -e .
 fi
 uv pip check --quiet --offline --no-cache --python "$python"
 "$python" -I - <<'PY'
@@ -51,9 +53,11 @@ from pathlib import Path
 import os
 
 try:
-    for pin in Path("requirements.lock").read_text().splitlines():
-        if not pin.strip() or pin.startswith("#"):
+    for line in Path("requirements.lock").read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith(("#", "--hash=")):
             continue
+        pin = line.split()[0]
         package, expected = pin.split("==")
         if version(package) != expected:
             raise SystemExit(f"Expected {pin}. Review .venv in docs/setup.md.")

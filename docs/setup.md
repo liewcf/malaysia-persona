@@ -36,8 +36,9 @@ Start in the folder where you keep projects. If any command fails, stop and chec
 ```sh
 git clone https://github.com/liewcf/malaysia-persona.git && cd malaysia-persona
 uv venv --python 3.14 .venv
-uv pip install --python .venv/bin/python --only-binary :all: -r requirements.lock
-uv pip install --python .venv/bin/python --no-deps -e .
+uv pip install --python .venv/bin/python --only-binary :all: --require-hashes \
+  -r requirements.lock -r requirements-build.lock
+uv pip install --python .venv/bin/python --offline --no-build-isolation --no-deps -e .
 uv pip check --python .venv/bin/python
 source .venv/bin/activate
 ```
@@ -61,10 +62,12 @@ For an expert trial, install the Xcode command line tools, Git, Homebrew and uv 
 
 ```sh
 brew install openssl@3 rust
-OPENSSL_DIR="$(brew --prefix openssl@3)" uv pip install --python .venv/bin/python --no-binary cryptography -r requirements.lock
+OPENSSL_DIR="$(brew --prefix openssl@3)" uv pip install --python .venv/bin/python \
+  --no-binary cryptography --require-hashes -r requirements.lock -r requirements-build.lock \
+  --build-constraint requirements.lock --build-constraint requirements-build.lock
 ```
 
-Continue with the editable install, verification and [local tests](#testing). Keep the pinned versions. A source build may require more disk space and time.
+Continue with the editable install, verification and [local tests](#testing). The Python hashes cover the source archive and pinned Python build dependencies. You must trust the separate native compiler, Rust dependencies and OpenSSL installation.
 
 ### Linux experiment
 
@@ -113,7 +116,31 @@ Most people can use the private ChatGPT connection or install locally. This alte
 2. On the client Mac, install Codex CLI first. Verify the host key with the server owner, extract the ZIP, enter the extracted `Malaysia-Personas-Air` folder and run `/usr/bin/python3 install_air.py`. Never transfer a private key or disable host key checking.
 3. The [client installer](../examples/install_air.py) checks the handshake, ten tools, revision and a seeded panel before adding the SSH command and skill. Start a new session and check `dataset_info`. A mismatched host key or existing configuration requires review.
 
+## Updating dependencies
+
+The [runtime lock](../requirements.lock) pins direct and transitive packages. The [build lock](../requirements-build.lock) supplies setuptools for the offline editable build and maturin for the Intel Mac experiment. Repeat setup preserves completed environments and checks installed runtime versions, executables and dataset integrity. Test updates in a fresh checkout.
+
+Use a trusted PyPI connection and review changes before installing. Edit direct pins in `pyproject.toml` first. The following [uv compilation](https://docs.astral.sh/uv/pip/compile/) keeps compatible pins in the existing output. To update one transitive dependency, add `--upgrade-package NAME` to the first command. Adjust the explicit build pins below only after checking the build requirements.
+
+```sh
+uv pip compile pyproject.toml --python-version 3.12 --no-build --generate-hashes \
+  --no-header --no-annotate -o requirements.lock
+printf '%s\n' 'setuptools==84.2.1' 'maturin==1.17.3 ; sys_platform == "darwin" and platform_machine == "x86_64"' |
+  uv pip compile - --universal --python-version 3.12 --no-build --generate-hashes \
+    --no-header --no-annotate -o requirements-build.lock
+git diff -- pyproject.toml requirements.lock requirements-build.lock
+```
+
+Keep all published hashes that uv emits for the selected versions so other platforms can use their wheels. Investigate any unexpected changes against the release files. Never bypass a mismatch. Repeat the [manual installation](#manual-installation) and tests. The [security workflow](../.github/workflows/security.yml) checks both locks for known PyPI advisories on pull requests, pushes to `main`, weekly and on manual dispatch. It does not change pins.
+
 ## Testing
+
+After installing the CLI, run the security checks with synthetic fixtures and no dataset download.
+
+```sh
+.venv/bin/python -m unittest -v tests.test_security tests.test_service \
+  tests.test_setup.SetupTests.test_hash_enforcement_and_existing_version_check
+```
 
 After acquisition, run the following from the root of a clean checkout. The assertions target the [documented revision](dataset.md). No account, live tunnel or private panel is needed.
 

@@ -14,7 +14,7 @@ Choose from **150,000 synthetic profiles** across all 13 states and 3 federal te
 
 Run queries offline with the Python CLI. No AI account or API key required. Connect an AI assistant if you want to simulate a review.
 
-[Quick start](#quick-start) · [Codex and MCP](docs/setup.md#local-codex) · [Private ChatGPT](docs/chatgpt.md) · [Dataset](docs/dataset.md)
+[Quick start](#quick-start) · [Codex and MCP](docs/setup.md#local-codex) · [Private ChatGPT](docs/chatgpt.md) · [Dataset](docs/dataset.md) · [Security](SECURITY.md)
 
 ## Would you promise delivery in three days?
 
